@@ -1,5 +1,5 @@
-let boardWidth = 5;
-let boardHeight = 5;
+let boardWidth = 7;
+let boardHeight = 7;
 
 let board = [];
 let selectedCell = null;
@@ -678,8 +678,8 @@ window.addEventListener("resize", redrawLines);
 
 // 難易度（data-level）ごとの盤面サイズ定義
 const LEVEL_SIZES = {
-    easy: 3,    // 3x3
-    normal: 5,  // 5x5
+    easy: 5,    // 5x5
+    normal: 7,  // 7x7
     hard: 9     // 9x9
 };
 
@@ -722,10 +722,30 @@ function updateLevelButtonUI(size) {
     });
 }
 
+function setupShowRuleButtons() {
+    document.querySelector(".rule").addEventListener("click", () => {toggleRuleButtons(true)});
+    document.querySelector(".show-rule-button").addEventListener("click", () => {toggleRuleButtons(false)});
+}
+
+function toggleRuleButtons(isRuleShowed){
+    const rule = document.querySelector(".rule");
+    const mask = document.querySelector(".app-mask");
+
+    if(!isRuleShowed){
+        rule.classList.add("show");
+        mask.classList.add("show");
+    }
+    else{
+        rule.classList.remove("show");
+        mask.classList.remove("show");
+    }
+}
+
 // --------------------------------------------------
 // 初期起動処理
 // --------------------------------------------------
 setupLevelButtons();
+setupShowRuleButtons();
 
 // 保存されたゲームがあれば復元、なければ新規作成
 if (!loadGameState()) {
