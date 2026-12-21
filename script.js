@@ -1,5 +1,5 @@
-let boardWidth = 7;
-let boardHeight = 7;
+let boardWidth = 5;
+let boardHeight = 5;
 
 let isMemoMode = false; // メモモードのON/OFF
 
@@ -698,6 +698,24 @@ function checkClear() {
 
     // すべての条件を満たした場合のみクリア
     clearGameState();
+
+    // 1. 画面上の仮矢印（SVGのline）を削除し、draftArrowMapを空にする
+    for (const line of draftArrowMap.values()) {
+        line.remove();
+    }
+    draftArrowMap.clear();
+
+    // 2. 各マスの仮矢印データをクリアする
+    for (let y = 0; y < boardHeight; y++) {
+        for (let x = 0; x < boardWidth; x++) {
+            board[y][x].draftOutgoing.clear();
+            board[y][x].draftIncoming.clear();
+        }
+    }
+
+    // 3. 表示を更新する（仮矢印の影響がなくなり、正しいラテン方格の数字だけが表示される）
+    updateAllCellDisplay();
+
     showClearPopup(true);
     return true;
 }
@@ -767,8 +785,8 @@ window.addEventListener("resize", redrawLines);
 // 難易度（data-level）ごとの盤面サイズ定義
 const LEVEL_SIZES = {
     easy: 5,    // 5x5
-    normal: 7,  // 7x7
-    hard: 9     // 9x9
+    normal: 10,  // 10x10
+    hard: 15     // 15x15
 };
 
 // 難易度ボタンの設定（確認ポップアップ付き）
