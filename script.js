@@ -143,14 +143,14 @@ function buildBoardDOM(width, height) {
     const marker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
     marker.setAttribute("id", "arrowhead");
     marker.setAttribute("markerUnits", "userSpaceOnUse");
-    marker.setAttribute("markerWidth", "30");
-    marker.setAttribute("markerHeight", "30");
+    marker.setAttribute("markerWidth", "20");
+    marker.setAttribute("markerHeight", "20");
     marker.setAttribute("refX", "0");
-    marker.setAttribute("refY", "15");
+    marker.setAttribute("refY", "10");
     marker.setAttribute("orient", "auto");
     
     const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-    polygon.setAttribute("points", "0 0, 30 15, 0 30");
+    polygon.setAttribute("points", "0 0, 20 10, 0 20");
     polygon.setAttribute("fill", "#5a7bc0");
     
     marker.appendChild(polygon);
@@ -514,7 +514,7 @@ function drawArrowLine(from, to) {
     const radiusB = buttonB.offsetWidth / 2;
 
     // 三角形の底辺から先端までの長さ (30px)
-    const arrowLength = 30;
+    const arrowLength = 20;
 
     // 始点：Aのボタンの縁
     const startEdge = getEdgePoint(posB, posA, radiusA);
@@ -722,30 +722,29 @@ function updateLevelButtonUI(size) {
     });
 }
 
-function setupShowRuleButtons() {
-    document.querySelector(".rule").addEventListener("click", () => {toggleRuleButtons(true)});
-    document.querySelector(".show-rule-button").addEventListener("click", () => {toggleRuleButtons(false)});
-}
+// function setupShowRuleButtons() {
+//     document.querySelector(".rule").addEventListener("click", () => {toggleRuleButtons(true)});
+//     document.querySelector(".show-rule-button").addEventListener("click", () => {toggleRuleButtons(false)});
+// }
 
-function toggleRuleButtons(isRuleShowed){
-    const rule = document.querySelector(".rule");
-    const mask = document.querySelector(".app-mask");
+// function toggleRuleButtons(isRuleShowed){
+//     const rule = document.querySelector(".rule");
+//     const mask = document.querySelector(".app-mask");
 
-    if(!isRuleShowed){
-        rule.classList.add("show");
-        mask.classList.add("show");
-    }
-    else{
-        rule.classList.remove("show");
-        mask.classList.remove("show");
-    }
-}
+//     if(!isRuleShowed){
+//         rule.classList.add("show");
+//         mask.classList.add("show");
+//     }
+//     else{
+//         rule.classList.remove("show");
+//         mask.classList.remove("show");
+//     }
+// }
 
 // --------------------------------------------------
 // 初期起動処理
 // --------------------------------------------------
 setupLevelButtons();
-setupShowRuleButtons();
 
 // 保存されたゲームがあれば復元、なければ新規作成
 if (!loadGameState()) {
