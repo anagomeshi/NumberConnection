@@ -143,10 +143,14 @@ html,body {
 }
 
 .connection-line {
-    stroke: #344861;
+    stroke: #5a7bc0;
     stroke-width: .3rem;
     stroke-linecap: round;
     pointer-events: none;
+}
+
+.connection-line.draft {
+    stroke: #6e7c8c;
 }
 
 .board-mask{
@@ -201,69 +205,32 @@ html,body {
     line-height: 2rem;
 }
 
-.app-mask{
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: none;
-    width: 100%;
-    height: 100%;
-    background-color: #000;
-    opacity: 0.4;
-    z-index: 5;
-}
-
-.app-mask.show{
-    display: block;
-}
-
-.rule{
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    padding: 1rem;
-    box-sizing: border-box;
-    z-index: 6;
-}
-
-.rule.show{
-    display: flex;
-}
-
-.rule img{
-    width: 100%;
-    max-width: fit-content;
-    opacity: 1.0;
-}
-
 .button-container{
     position: fixed;
     bottom: 1rem;
     right: 1rem;
     display: flex;
-    flex-direction: column;
     box-sizing: border-box;
     z-index: 5;
 }
 
-.show-rule-button{
+.memo-button{
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 4rem;
-    height: 4rem;
-    line-height: 2rem;
-    font-size: 2rem;
+    width: 2.4rem;
+    height: 2.4rem;
+    line-height: 1.2rem;
+    font-size: 1.2rem;
     color: #ffffff;
     background-color: #344861;
-    border: 1px solid #344861;
     outline: none;
-    border-radius: 2rem;
+    border: none;
+    border-radius: 1.2rem;
     box-sizing: border-box;
     cursor: pointer;
+}
+
+.memo-button.active{
+    background-color:#5a7bc0
 }
