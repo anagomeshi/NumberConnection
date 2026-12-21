@@ -1,9 +1,13 @@
 let boardWidth = 7;
 let boardHeight = 7;
 
+let isMemoMode = false; // メモモードのON/OFF
+
 let board = [];
 let selectedCell = null;
+
 const arrowMap = new Map();
+const draftArrowMap = new Map();
 
 class Cell {
     constructor(x, y) {
@@ -12,6 +16,8 @@ class Cell {
         this.neighbors = [];
         this.outgoing = new Set(); // 自分から出ている矢印 (基)
         this.incoming = new Set(); // 自分に入っている矢印 (先)
+        this.draftOutgoing = new Set(); //
+        this.draftIncoming = new Set();
         this.baseValue = 1;        // 初期表示される数字
         this.targetValue = 0;      // ラテン方格上の正解値
         this.isFixed = false;      // 固定マス（四角）フラグ
@@ -19,10 +25,15 @@ class Cell {
 
     // 現在の表示数値
     get value() {
-        if (this.isFixed) {
-            return this.baseValue;
-        }
-        // 現在の値 ＝ 初期値 － (出ていく矢印の数) ＋ (入ってくる矢印の数)
+        if (this.isFixed) return this.baseValue; // 固定マスはそのままの値を返す（targetValueならそちらに変更）
+        return this.baseValue
+            - this.outgoing.size + this.incoming.size
+            - this.draftOutgoing.size + this.draftIncoming.size;
+    }
+
+    // 正解（クリア）判定用（本番の矢印のみを反映）
+    get realValue() {
+        if (this.isFixed) return this.baseValue;
         return this.baseValue - this.outgoing.size + this.incoming.size;
     }
 }
@@ -39,6 +50,7 @@ const STORAGE_KEY = "number-connection_save";
 function saveGameState() {
     const cellsData = [];
     const arrowsData = [];
+    const draftArrowsData = [];
 
     for (let y = 0; y < boardHeight; y++) {
         for (let x = 0; x < boardWidth; x++) {
@@ -63,11 +75,21 @@ function saveGameState() {
         }
     }
 
+    for (const [key] of draftArrowMap.entries()) {
+        // key の形式が "x1,y1->x2,y2" や "x1,y1-x2,y2" などお使いの形式に合わせてパースするか、
+        // 以下の簡易パース（例: "0,1->0,2" の場合）で保存します
+        const [fromStr, toStr] = key.split("->");
+        const [fromX, fromY] = fromStr.split(",").map(Number);
+        const [toX, toY] = toStr.split(",").map(Number);
+        draftArrowsData.push({ fromX, fromY, toX, toY });
+    }
+
     const gameState = {
         width: boardWidth,
         height: boardHeight,
         cells: cellsData,
-        arrows: arrowsData
+        arrows: arrowsData,
+        draftArrows: draftArrowsData
     };
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
@@ -105,6 +127,14 @@ function loadGameState() {
             const to = board[a.toY][a.toX];
             addArrow(from, to);
         });
+
+        if (Array.isArray(data.draftArrows)) {
+            data.draftArrows.forEach(a => {
+                const from = board[a.fromY][a.fromX];
+                const to = board[a.toY][a.toX];
+                addDraftArrow(from, to);
+            });
+        }
 
         updateAllCellDisplay();
         
@@ -152,9 +182,28 @@ function buildBoardDOM(width, height) {
     const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
     polygon.setAttribute("points", "0 0, 20 10, 0 20");
     polygon.setAttribute("fill", "#5a7bc0");
-    
+    // polygon.setAttribute("fill", "#325aaf");
+
     marker.appendChild(polygon);
     defs.appendChild(marker);
+
+    const draftMarker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
+    draftMarker.setAttribute("id", "arrowhead-draft");
+    draftMarker.setAttribute("markerUnits", "userSpaceOnUse");
+    draftMarker.setAttribute("markerWidth", "20");
+    draftMarker.setAttribute("markerHeight", "20");
+    draftMarker.setAttribute("markerUnits", "userSpaceOnUse");
+    draftMarker.setAttribute("refX", "0");
+    draftMarker.setAttribute("refY", "10");
+    draftMarker.setAttribute("orient", "auto");
+
+    const draftPolygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+    draftPolygon.setAttribute("points", "0 0, 20 10, 0 20");
+    draftPolygon.setAttribute("fill", "#6e7c8c");
+
+    draftMarker.appendChild(draftPolygon);
+    defs.appendChild(draftMarker);
+    
     svg.appendChild(defs);
     boardElement.appendChild(svg);
 
@@ -439,23 +488,41 @@ function tryToggleArrow(from, to) {
     if (from.isFixed || to.isFixed) return;
     if (!from.neighbors.includes(to)) return;
 
-    if (from.outgoing.has(to)) {
-        removeArrow(from, to);
-    } else if (from.incoming.has(to)) {
-        removeArrow(to, from);
-        addArrow(from, to);
+    const sameDirKey = getArrowKey(from, to);
+    const revDirKey = getArrowKey(to, from);
+
+    const hasRealSame = from.outgoing.has(to);
+    const hasRealRev = from.incoming.has(to);
+    const hasDraftSame = draftArrowMap.has(sameDirKey);
+    const hasDraftRev = draftArrowMap.has(revDirKey);
+
+    if (isMemoMode) {
+        // --- メモモード時 ---
+        // 既存の同じ向きの仮矢印があれば削除
+        if (hasDraftSame) {
+            removeDraftArrow(from, to);
+        } else {
+            // 他の矢印（本番・逆向き含む）が既にあれば消してから仮矢印を引く
+            if (hasRealSame) removeArrow(from, to);
+            if (hasRealRev) removeArrow(to, from);
+            if (hasDraftRev) removeDraftArrow(to, from);
+            addDraftArrow(from, to);
+        }
     } else {
-        addArrow(from, to);
+        // --- 本番モード時 ---
+        if (hasRealSame) {
+            removeArrow(from, to);
+        } else {
+            // 既存の仮矢印や逆向きの本番矢印があれば消してから本番矢印を引く
+            if (hasRealRev) removeArrow(to, from);
+            if (hasDraftSame) removeDraftArrow(from, to);
+            if (hasDraftRev) removeDraftArrow(to, from);
+            addArrow(from, to);
+        }
     }
 
     updateAllCellDisplay();
-
-    if(hasPlayerConnections()){
-        saveGameState();
-    }else{
-        clearGameState();
-    }
-
+    saveGameState();
     checkClear();
 }
 
@@ -469,6 +536,16 @@ function removeArrow(from, to) {
     from.outgoing.delete(to);
     to.incoming.delete(from);
     removeArrowLine(from, to);
+}
+
+function removeArrowLine(from, to) {
+    const key = getArrowKey(from, to);
+    const line = arrowMap.get(key);
+
+    if (line) {
+        line.remove();
+        arrowMap.delete(key);
+    }
 }
 
 function getArrowKey(from, to) {
@@ -501,7 +578,7 @@ function getEdgePoint(fromPos, toPos, radius) {
     };
 }
 
-function drawArrowLine(from, to) {
+function drawArrowLine(from, to, isDraft = false) {
     const svg = boardElement.querySelector(".connection-layer");
     const buttonA = getButton(from);
     const buttonB = getButton(to);
@@ -509,18 +586,12 @@ function drawArrowLine(from, to) {
     const posA = getButtonCenter(buttonA);
     const posB = getButtonCenter(buttonB);
 
-    // ボタンの実際の半径（px）
     const radiusA = buttonA.offsetWidth / 2;
     const radiusB = buttonB.offsetWidth / 2;
 
-    // 三角形の底辺から先端までの長さ (30px)
     const arrowLength = 20;
 
-    // 始点：Aのボタンの縁
     const startEdge = getEdgePoint(posB, posA, radiusA);
-
-    // 終点：Bのボタンの縁からさらに「12px手前」の位置
-    // （ここに線の終点が来ることで、そこから伸びる12pxの三角形がちょうどボタンの縁に届きます）
     const endEdge = getEdgePoint(posA, posB, radiusB + arrowLength);
 
     const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -528,21 +599,38 @@ function drawArrowLine(from, to) {
     line.setAttribute("y1", startEdge.y);
     line.setAttribute("x2", endEdge.x);
     line.setAttribute("y2", endEdge.y);
-    line.setAttribute("marker-end", "url(#arrowhead)");
     line.classList.add("connection-line");
 
     const key = getArrowKey(from, to);
-    arrowMap.set(key, line);
+
+    if (isDraft) {
+        line.classList.add("draft");
+        line.setAttribute("marker-end", "url(#arrowhead-draft)");
+        draftArrowMap.set(key, line);
+    } else {
+        line.setAttribute("marker-end", "url(#arrowhead)");
+        arrowMap.set(key, line);
+    }
+
     svg.appendChild(line);
 }
 
-function removeArrowLine(from, to) {
-    const key = getArrowKey(from, to);
-    const line = arrowMap.get(key);
+// 仮矢印を追加・削除するヘルパー
+function addDraftArrow(from, to) {
+    from.draftOutgoing.add(to);
+    to.draftIncoming.add(from);
+    drawArrowLine(from, to, true);
+}
 
+function removeDraftArrow(from, to) {
+    from.draftOutgoing.delete(to);
+    to.draftIncoming.delete(from);
+
+    const key = getArrowKey(from, to);
+    const line = draftArrowMap.get(key);
     if (line) {
         line.remove();
-        arrowMap.delete(key);
+        draftArrowMap.delete(key);
     }
 }
 
@@ -582,11 +670,11 @@ function checkClear() {
         }
     }
 
-    // 行のラテン方格チェック（1〜Nの重複なし）
+    // 2. 行チェック（★ cell.realValue を使用）
     for (let y = 0; y < N; y++) {
         const rowValues = new Set();
         for (let x = 0; x < N; x++) {
-            const val = board[y][x].value;
+            const val = board[y][x].realValue;
             if (val < 1 || val > N || rowValues.has(val)) {
                 showClearPopup(false);
                 return false;
@@ -595,11 +683,11 @@ function checkClear() {
         }
     }
 
-    // 列のラテン方格チェック（1〜Nの重複なし）
+    // 3. 列チェック（★ cell.realValue を使用）
     for (let x = 0; x < N; x++) {
         const colValues = new Set();
         for (let y = 0; y < N; y++) {
-            const val = board[y][x].value;
+            const val = board[y][x].realValue;
             if (val < 1 || val > N || colValues.has(val)) {
                 showClearPopup(false);
                 return false;
@@ -722,29 +810,22 @@ function updateLevelButtonUI(size) {
     });
 }
 
-// function setupShowRuleButtons() {
-//     document.querySelector(".rule").addEventListener("click", () => {toggleRuleButtons(true)});
-//     document.querySelector(".show-rule-button").addEventListener("click", () => {toggleRuleButtons(false)});
-// }
+function setupMemoButton() {
+    const memoBtn = document.querySelector(".memo-button");
+    if (!memoBtn) return;
 
-// function toggleRuleButtons(isRuleShowed){
-//     const rule = document.querySelector(".rule");
-//     const mask = document.querySelector(".app-mask");
-
-//     if(!isRuleShowed){
-//         rule.classList.add("show");
-//         mask.classList.add("show");
-//     }
-//     else{
-//         rule.classList.remove("show");
-//         mask.classList.remove("show");
-//     }
-// }
+    memoBtn.addEventListener("click", () => {
+        isMemoMode = !isMemoMode;
+        memoBtn.classList.toggle("active", isMemoMode);
+        memoBtn.setAttribute("aria-pressed", String(isMemoMode));
+    });
+}
 
 // --------------------------------------------------
 // 初期起動処理
 // --------------------------------------------------
 setupLevelButtons();
+setupMemoButton();
 
 // 保存されたゲームがあれば復元、なければ新規作成
 if (!loadGameState()) {
