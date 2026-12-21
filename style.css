@@ -76,7 +76,7 @@ html,body {
 
 .board-border{
     position: relative;
-    border: 2px solid #344861;
+    border: 1.2px solid #344861;
     box-sizing: border-box;
 }
 
@@ -98,18 +98,18 @@ html,body {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 4rem;
-    min-width: 4rem;
-    height: 4rem;
-    min-height: 4rem;
+    width: 2.4rem;
+    min-width: 2.4rem;
+    height: 2.4rem;
+    min-height: 2.4rem;
     padding: 0;
-    margin: 2rem;
+    margin: 1.2rem;
     background-color: #fff;
-    border: 2px solid #344861;
-    border-radius: 2rem;
+    border: 1.2px solid #344861;
+    border-radius: 1.2rem;
     color: #344861;
-    font-size: 2rem;
-    line-height: 2rem;
+    font-size: 1.2rem;
+    line-height: 1.2rem;
     box-sizing: border-box;
     z-index: 2;
     cursor: pointer;
@@ -144,7 +144,7 @@ html,body {
 
 .connection-line {
     stroke: #344861;
-    stroke-width: .5rem;
+    stroke-width: .3rem;
     stroke-linecap: round;
     pointer-events: none;
 }
