@@ -181,8 +181,7 @@ function buildBoardDOM(width, height) {
     
     const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
     polygon.setAttribute("points", "0 0, 20 10, 0 20");
-    polygon.setAttribute("fill", "#5a7bc0");
-    // polygon.setAttribute("fill", "#325aaf");
+    polygon.setAttribute("fill", "#325aaf");
 
     marker.appendChild(polygon);
     defs.appendChild(marker);
@@ -769,12 +768,18 @@ function redrawLines() {
     if (defs) svg.appendChild(defs);
     
     arrowMap.clear();
+    draftArrowMap.clear(); // ★ 1. 仮矢印のMapもクリア
 
     for (let y = 0; y < boardHeight; y++) {
         for (let x = 0; x < boardWidth; x++) {
             const cell = board[y][x];
+            // 本番の矢印
             for (const target of cell.outgoing) {
-                drawArrowLine(cell, target);
+                drawArrowLine(cell, target, false);
+            }
+            // ★ 2. 仮矢印（メモ）も描き直す
+            for (const target of cell.draftOutgoing) {
+                drawArrowLine(cell, target, true);
             }
         }
     }
