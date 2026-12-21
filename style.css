@@ -76,7 +76,7 @@ html,body {
 
 .board-border{
     position: relative;
-    border: 1px solid #344861;
+    border: 2px solid #344861;
     box-sizing: border-box;
 }
 
