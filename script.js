@@ -786,7 +786,8 @@ window.addEventListener("resize", redrawLines);
 const LEVEL_SIZES = {
     easy: 5,    // 5x5
     normal: 10,  // 10x10
-    hard: 15     // 15x15
+    hard: 15,     // 15x15
+    extreme: 20      // 20x20
 };
 
 // 難易度ボタンの設定（確認ポップアップ付き）
