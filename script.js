@@ -163,6 +163,7 @@ function buildBoardDOM(width, height) {
     board = [];
     selectedCell = null;
     arrowMap.clear();
+    draftArrowMap.clear();
     boardElement.innerHTML = "";
 
     // SVGレイヤーと矢印マーカーの初期化
