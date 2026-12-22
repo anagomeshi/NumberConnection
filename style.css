@@ -26,7 +26,7 @@ html,body {
     display: grid;
     width: 100%;
     max-width: max-content;
-    padding: 1rem 1rem 2rem 1rem;
+    padding: 1rem 1rem 3rem 1rem;
     margin: 0 auto; 
     box-sizing: border-box;
 }
@@ -210,6 +210,8 @@ html,body {
     bottom: 1rem;
     right: 1rem;
     display: flex;
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
     box-sizing: border-box;
     z-index: 5;
 }
@@ -218,12 +220,12 @@ html,body {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 3rem;
-    height: 3rem;
+    width: 3.6rem;
+    height: 3.6rem;
     background-color: #eaeef4;
     outline: none;
     border: none;
-    border-radius: 1.5rem;
+    border-radius: 1.8rem;
     box-sizing: border-box;
     cursor: pointer;
 }
@@ -233,6 +235,6 @@ html,body {
 }
 
 .memo-button img{
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 2.4rem;
+    height: 2.4rem;
 }
