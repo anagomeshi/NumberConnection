@@ -94,6 +94,13 @@ html,body {
     box-sizing: border-box;
 }
 
+.cell-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .board-button{
     display: flex;
     align-items: center;
@@ -131,6 +138,25 @@ html,body {
     border-radius: 0;
 }
 
+.cell-memo {
+    position: absolute;
+    font-size: 0.8rem;
+    line-height: 1;
+    color: #6e7c8c;
+    pointer-events: none; /* クリックや矢印操作を邪魔しない */
+    user-select: none;
+}
+
+/* 四隅の配置（矢印の上下左右を避けて配置） */
+.cell-memo.tl { top: .6rem; left: .6rem; }     /* 左上 */
+.cell-memo.tr { top: .6rem; right: .6rem; }    /* 右上 */
+.cell-memo.bl { bottom: .6rem; left: .6rem; }  /* 左下 */
+.cell-memo.br { bottom: .6rem; right: .6rem; } /* 右下 */
+
+.cell-memo.more{
+    font-weight: bold;
+}
+
 .connection-layer{
     position: absolute;
     top: 0;
@@ -147,10 +173,6 @@ html,body {
     stroke-width: .3rem;
     stroke-linecap: round;
     pointer-events: none;
-}
-
-.connection-line.draft {
-    stroke: #6e7c8c;
 }
 
 .board-mask{
@@ -205,18 +227,62 @@ html,body {
     line-height: 2rem;
 }
 
-.button-container{
+.memo-toolbar{
     position: fixed;
-    bottom: 1rem;
-    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    right: calc(1rem + env(safe-area-inset-right));
     display: flex;
-    padding-right: env(safe-area-inset-right);
-    padding-bottom: env(safe-area-inset-bottom);
+    max-width: calc(100% - 2rem);
+    background-color: #f4f6f9;
+    border-radius: 1.6rem;
     box-sizing: border-box;
     z-index: 5;
 }
 
-.memo-button{
+.memo-palette {
+    flex: 1 0 0;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    margin: 0 1rem;
+    overflow: auto;
+    box-sizing: border-box;
+}
+
+.memo-palette.hidden {
+    display: none;
+}
+
+.memo-num-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    max-width: 2.4rem;
+    height: 2.4rem;
+    max-height: 2.4rem;
+    background-color: transparent;
+    outline: none;
+    border: none;
+    border-radius: .5rem;
+    color: #94a3b7;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.memo-num-btn:hover {
+    background-color: #dce3ed;
+}
+
+/* 選択中マスにメモされている数字の強調表示（位置は動かさない） */
+.memo-num-btn.active {
+    color: #325aaf;
+    font-weight: bold;
+}
+
+.memo-mode-button{
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -230,11 +296,11 @@ html,body {
     cursor: pointer;
 }
 
-.memo-button.active{
+.memo-mode-button.active{
     border: 2px solid #325aaf;
 }
 
-.memo-button img{
+.memo-mode-button img{
     width: 2.0rem;
     height: 2.0rem;
 }
