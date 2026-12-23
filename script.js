@@ -7,7 +7,6 @@ let board = [];
 let selectedCell = null;
 
 const arrowMap = new Map();
-const draftArrowMap = new Map();
 
 class Cell {
     constructor(x, y) {
@@ -16,23 +15,14 @@ class Cell {
         this.neighbors = [];
         this.outgoing = new Set(); // 自分から出ている矢印 (基)
         this.incoming = new Set(); // 自分に入っている矢印 (先)
-        this.draftOutgoing = new Set(); //
-        this.draftIncoming = new Set();
         this.baseValue = 1;        // 初期表示される数字
         this.targetValue = 0;      // ラテン方格上の正解値
         this.isFixed = false;      // 固定マス（四角）フラグ
+        this.memos = new Set();
     }
 
-    // 現在の表示数値
+    // 表示数値
     get value() {
-        if (this.isFixed) return this.baseValue; // 固定マスはそのままの値を返す（targetValueならそちらに変更）
-        return this.baseValue
-            - this.outgoing.size + this.incoming.size
-            - this.draftOutgoing.size + this.draftIncoming.size;
-    }
-
-    // 正解（クリア）判定用（本番の矢印のみを反映）
-    get realValue() {
         if (this.isFixed) return this.baseValue;
         return this.baseValue - this.outgoing.size + this.incoming.size;
     }
@@ -50,7 +40,6 @@ const STORAGE_KEY = "number-connection_save";
 function saveGameState() {
     const cellsData = [];
     const arrowsData = [];
-    const draftArrowsData = [];
 
     for (let y = 0; y < boardHeight; y++) {
         for (let x = 0; x < boardWidth; x++) {
@@ -60,7 +49,8 @@ function saveGameState() {
                 y: cell.y,
                 baseValue: cell.baseValue,
                 targetValue: cell.targetValue,
-                isFixed: cell.isFixed
+                isFixed: cell.isFixed,
+                memos: Array.from(cell.memos)
             });
 
             // プレイヤーの矢印（outgoing）を保存
@@ -75,21 +65,11 @@ function saveGameState() {
         }
     }
 
-    for (const [key] of draftArrowMap.entries()) {
-        // key の形式が "x1,y1->x2,y2" や "x1,y1-x2,y2" などお使いの形式に合わせてパースするか、
-        // 以下の簡易パース（例: "0,1->0,2" の場合）で保存します
-        const [fromStr, toStr] = key.split("->");
-        const [fromX, fromY] = fromStr.split(",").map(Number);
-        const [toX, toY] = toStr.split(",").map(Number);
-        draftArrowsData.push({ fromX, fromY, toX, toY });
-    }
-
     const gameState = {
         width: boardWidth,
         height: boardHeight,
         cells: cellsData,
-        arrows: arrowsData,
-        draftArrows: draftArrowsData
+        arrows: arrowsData
     };
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
@@ -119,6 +99,8 @@ function loadGameState() {
             cell.baseValue = c.baseValue;
             cell.targetValue = c.targetValue;
             cell.isFixed = c.isFixed;
+            cell.memos = new Set(c.memos || []);
+            updateCellMemoDisplay(cell);
         });
 
         // 矢印の復元
@@ -128,15 +110,8 @@ function loadGameState() {
             addArrow(from, to);
         });
 
-        if (Array.isArray(data.draftArrows)) {
-            data.draftArrows.forEach(a => {
-                const from = board[a.fromY][a.fromX];
-                const to = board[a.toY][a.toX];
-                addDraftArrow(from, to);
-            });
-        }
-
         updateAllCellDisplay();
+        buildMemoPalette(boardWidth);
         
         // 難易度ボタンの selected クラスを同期
         updateLevelButtonUI(boardWidth);
@@ -163,7 +138,6 @@ function buildBoardDOM(width, height) {
     board = [];
     selectedCell = null;
     arrowMap.clear();
-    draftArrowMap.clear();
     boardElement.innerHTML = "";
 
     // SVGレイヤーと矢印マーカーの初期化
@@ -186,23 +160,6 @@ function buildBoardDOM(width, height) {
 
     marker.appendChild(polygon);
     defs.appendChild(marker);
-
-    const draftMarker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
-    draftMarker.setAttribute("id", "arrowhead-draft");
-    draftMarker.setAttribute("markerUnits", "userSpaceOnUse");
-    draftMarker.setAttribute("markerWidth", "20");
-    draftMarker.setAttribute("markerHeight", "20");
-    draftMarker.setAttribute("markerUnits", "userSpaceOnUse");
-    draftMarker.setAttribute("refX", "0");
-    draftMarker.setAttribute("refY", "10");
-    draftMarker.setAttribute("orient", "auto");
-
-    const draftPolygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-    draftPolygon.setAttribute("points", "0 0, 20 10, 0 20");
-    draftPolygon.setAttribute("fill", "#6e7c8c");
-
-    draftMarker.appendChild(draftPolygon);
-    defs.appendChild(draftMarker);
     
     svg.appendChild(defs);
     boardElement.appendChild(svg);
@@ -215,18 +172,33 @@ function buildBoardDOM(width, height) {
 
         for (let x = 0; x < width; x++) {
             const cell = new Cell(x, y);
+
+            const wrapper = document.createElement("div");
+            wrapper.classList.add("cell-wrapper");
+
             const button = document.createElement("button");
             board[y][x] = cell;
-
             button.classList.add("board-button");
             button.cell = cell;
             button.addEventListener("click", () => onCellClicked(cell));
-            row.appendChild(button);
+            wrapper.appendChild(button);
+
+            // 四隅のメモ表示用要素（tl:左上, tr:右上, bl:左下, br:右下）
+            ["tl", "tr", "bl", "br"].forEach(pos => {
+                const memoSpan = document.createElement("span");
+                memoSpan.classList.add("cell-memo", pos);
+                memoSpan.dataset.pos = pos;
+                wrapper.appendChild(memoSpan);
+            });
+
+            row.appendChild(wrapper);
         }
         boardElement.appendChild(row);
     }
 
     setupNeighbors(width, height);
+    buildMemoPalette(width);
+    updateMemoPaletteUI(null);
 }
 
 // 完全な新規ゲームの作成（DOM作成 + パズル生成 + 保存）
@@ -447,19 +419,39 @@ function generateLatinSquare(n) {
 
 // プレイヤー操作・表示更新
 function onCellClicked(cell) {
+    // すでに選択中のマスを再クリック → 選択解除
+    if (selectedCell === cell) {
+        deselectCell();
+        return;
+    }
+
+    // メモモードONのとき：固定マスなら無視、それ以外なら選択を切り替え
+    if (isMemoMode) {
+        if (cell.isFixed) return;
+        selectCell(cell);
+        return;
+    }
+
+    // --- ここから通常モード（メモOFF） ---
     if (selectedCell === null) {
         if (cell.isFixed) return;
         selectCell(cell);
         return;
     }
 
-    if (selectedCell === cell) {
+    // ★ 隣接マスかどうかを判定
+    if (selectedCell.neighbors.includes(cell)) {
+        // 隣接マスなら矢印を引いて解除
+        tryToggleArrow(selectedCell, cell);
         deselectCell();
-        return;
+    } else {
+        // 隣接マス以外なら、固定マスであれば解除、可変マスならそのマスに選択を切り替え
+        if (cell.isFixed) {
+            deselectCell();
+        } else {
+            selectCell(cell);
+        }
     }
-
-    tryToggleArrow(selectedCell, cell);
-    deselectCell();
 }
 
 function selectCell(cell) {
@@ -467,11 +459,15 @@ function selectCell(cell) {
     selectedCell = cell;
     getButton(cell).classList.add("selected");
 
-    for (const neighbor of cell.neighbors) {
-        if (!neighbor.isFixed) {
-            getButton(neighbor).classList.add("neighbor");
+    if(!isMemoMode){
+        for (const neighbor of cell.neighbors) {
+            if (!neighbor.isFixed) {
+                getButton(neighbor).classList.add("neighbor");
+            }
         }
     }
+    
+    updateMemoPaletteUI(cell);
 }
 
 function deselectCell() {
@@ -482,43 +478,22 @@ function deselectCell() {
         }
     }
     selectedCell = null;
+    updateMemoPaletteUI(null);
 }
 
 function tryToggleArrow(from, to) {
     if (from.isFixed || to.isFixed) return;
     if (!from.neighbors.includes(to)) return;
 
-    const sameDirKey = getArrowKey(from, to);
-    const revDirKey = getArrowKey(to, from);
+    const hasSame = from.outgoing.has(to);
+    const hasRev = from.incoming.has(to);
 
-    const hasRealSame = from.outgoing.has(to);
-    const hasRealRev = from.incoming.has(to);
-    const hasDraftSame = draftArrowMap.has(sameDirKey);
-    const hasDraftRev = draftArrowMap.has(revDirKey);
-
-    if (isMemoMode) {
-        // --- メモモード時 ---
-        // 既存の同じ向きの仮矢印があれば削除
-        if (hasDraftSame) {
-            removeDraftArrow(from, to);
-        } else {
-            // 他の矢印（本番・逆向き含む）が既にあれば消してから仮矢印を引く
-            if (hasRealSame) removeArrow(from, to);
-            if (hasRealRev) removeArrow(to, from);
-            if (hasDraftRev) removeDraftArrow(to, from);
-            addDraftArrow(from, to);
-        }
+    if (hasSame) {
+        removeArrow(from, to);
     } else {
-        // --- 本番モード時 ---
-        if (hasRealSame) {
-            removeArrow(from, to);
-        } else {
-            // 既存の仮矢印や逆向きの本番矢印があれば消してから本番矢印を引く
-            if (hasRealRev) removeArrow(to, from);
-            if (hasDraftSame) removeDraftArrow(from, to);
-            if (hasDraftRev) removeDraftArrow(to, from);
-            addArrow(from, to);
-        }
+        // 逆向きの矢印があれば消してから矢印を引く
+        if (hasRev) removeArrow(to, from);
+        addArrow(from, to);
     }
 
     updateAllCellDisplay();
@@ -578,7 +553,7 @@ function getEdgePoint(fromPos, toPos, radius) {
     };
 }
 
-function drawArrowLine(from, to, isDraft = false) {
+function drawArrowLine(from, to) {
     const svg = boardElement.querySelector(".connection-layer");
     const buttonA = getButton(from);
     const buttonB = getButton(to);
@@ -603,35 +578,10 @@ function drawArrowLine(from, to, isDraft = false) {
 
     const key = getArrowKey(from, to);
 
-    if (isDraft) {
-        line.classList.add("draft");
-        line.setAttribute("marker-end", "url(#arrowhead-draft)");
-        draftArrowMap.set(key, line);
-    } else {
-        line.setAttribute("marker-end", "url(#arrowhead)");
-        arrowMap.set(key, line);
-    }
+    line.setAttribute("marker-end", "url(#arrowhead)");
+    arrowMap.set(key, line);
 
     svg.appendChild(line);
-}
-
-// 仮矢印を追加・削除するヘルパー
-function addDraftArrow(from, to) {
-    from.draftOutgoing.add(to);
-    to.draftIncoming.add(from);
-    drawArrowLine(from, to, true);
-}
-
-function removeDraftArrow(from, to) {
-    from.draftOutgoing.delete(to);
-    to.draftIncoming.delete(from);
-
-    const key = getArrowKey(from, to);
-    const line = draftArrowMap.get(key);
-    if (line) {
-        line.remove();
-        draftArrowMap.delete(key);
-    }
 }
 
 // セル表示および fixed クラスの更新
@@ -653,6 +603,129 @@ function updateAllCellDisplay() {
     }
 }
 
+// 指定したセルの四隅メモを更新する
+function updateCellMemoDisplay(cell) {
+    const button = getButton(cell);
+    if (!button || !button.parentElement) return;
+    const wrapper = button.parentElement;
+
+    const tl = wrapper.querySelector(".cell-memo.tl");
+    const tr = wrapper.querySelector(".cell-memo.tr");
+    const bl = wrapper.querySelector(".cell-memo.bl");
+    const br = wrapper.querySelector(".cell-memo.br");
+    const slots = [tl, tr, bl, br];
+
+    // 一旦リセット
+    slots.forEach(el => {
+        el.textContent = "";
+        el.classList.remove("more");
+    });
+
+    if (cell.memos.size === 0) return;
+
+    // 昇順にソート
+    const sorted = Array.from(cell.memos).sort((a, b) => a - b);
+
+    if (sorted.length <= 4) {
+        // 1〜4個：すべてそのまま表示
+        sorted.forEach((num, idx) => {
+            slots[idx].textContent = num;
+        });
+    } else {
+        // 5個以上：最初の3つを表示し、4つ目（右下）に残り件数を "+N" で表示
+        slots[0].textContent = sorted[0];
+        slots[1].textContent = sorted[1];
+        slots[2].textContent = sorted[2];
+
+        slots[3].textContent = "…"; // "…" にしたい場合はここを変更
+        slots[3].classList.add("more");
+    }
+}
+
+// パレットのボタンを生成（1〜盤面サイズ、最大20）
+function buildMemoPalette(maxNum = 20) {
+    const palette = document.querySelector(".memo-palette");
+    if (!palette) return;
+    palette.innerHTML = "";
+
+    const count = Math.min(maxNum, 20);
+    for (let n = 1; n <= count; n++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.classList.add("memo-num-btn");
+        btn.dataset.num = String(n);
+        btn.textContent = String(n);
+
+        btn.addEventListener("click", () => {
+            if (!selectedCell || selectedCell.isFixed) return;
+            toggleCellMemo(selectedCell, n);
+        });
+
+        palette.appendChild(btn);
+    }
+}
+
+// 選択マスのメモをON/OFF
+function toggleCellMemo(cell, num) {
+    if (cell.memos.has(num)) {
+        cell.memos.delete(num);
+    } else {
+        cell.memos.add(num);
+    }
+    updateCellMemoDisplay(cell);
+    updateMemoPaletteUI(cell);
+    saveGameState();
+}
+
+// パレットのアクティブ色を選択マスのメモ状態に同期させる（位置は固定）
+function updateMemoPaletteUI(cell) {
+    const palette = document.querySelector(".memo-palette");
+    if (!palette) return;
+
+    const shouldShow = isMemoMode && Boolean(cell);
+    palette.classList.toggle("hidden", !shouldShow);
+
+    // 非表示のときはボタンの強調更新をスキップしてもOK（表示時は同期する）
+    const buttons = palette.querySelectorAll(".memo-num-btn");
+    buttons.forEach(btn => {
+        const num = Number(btn.dataset.num);
+        const isActive = Boolean(shouldShow && cell.memos.has(num));
+        btn.classList.toggle("active", isActive);
+    });
+}
+
+// メモモード切替ボタンの初期化
+function setupMemoModeUI() {
+    const memoBtn = document.querySelector(".memo-mode-button");
+    const palette = document.querySelector(".memo-palette");
+    if (!memoBtn || !palette) return;
+
+    memoBtn.addEventListener("click", () => {
+        isMemoMode = !isMemoMode;
+        memoBtn.classList.toggle("active", isMemoMode);
+        memoBtn.setAttribute("aria-pressed", String(isMemoMode));
+
+        updateMemoPaletteUI(selectedCell);
+
+        if (selectedCell) {
+            // まず既存の隣接ハイライトを一度消す
+            document.querySelectorAll(".neighbor").forEach(el => {
+                el.classList.remove("neighbor");
+            });
+
+            // メモモードがOFFに戻った場合は再付与
+            if (!isMemoMode) {
+                selectedCell.neighbors.forEach(neighbor => {
+                    const btn = getButton(neighbor);
+                    if (btn && !neighbor.isFixed) {
+                        btn.classList.add("neighbor");
+                    }
+                });
+            }
+        }
+    });
+}
+
 // クリアチェック（ラテン方格成立 and 全ての可変マスに接続が存在）
 function checkClear() {
     const N = boardWidth;
@@ -670,11 +743,11 @@ function checkClear() {
         }
     }
 
-    // 2. 行チェック（★ cell.realValue を使用）
+    // 行チェック
     for (let y = 0; y < N; y++) {
         const rowValues = new Set();
         for (let x = 0; x < N; x++) {
-            const val = board[y][x].realValue;
+            const val = board[y][x].value;
             if (val < 1 || val > N || rowValues.has(val)) {
                 showClearPopup(false);
                 return false;
@@ -683,11 +756,11 @@ function checkClear() {
         }
     }
 
-    // 3. 列チェック（★ cell.realValue を使用）
+    // 列チェック
     for (let x = 0; x < N; x++) {
         const colValues = new Set();
         for (let y = 0; y < N; y++) {
-            const val = board[y][x].realValue;
+            const val = board[y][x].value;
             if (val < 1 || val > N || colValues.has(val)) {
                 showClearPopup(false);
                 return false;
@@ -696,26 +769,7 @@ function checkClear() {
         }
     }
 
-    // すべての条件を満たした場合のみクリア
     clearGameState();
-
-    // 1. 画面上の仮矢印（SVGのline）を削除し、draftArrowMapを空にする
-    for (const line of draftArrowMap.values()) {
-        line.remove();
-    }
-    draftArrowMap.clear();
-
-    // 2. 各マスの仮矢印データをクリアする
-    for (let y = 0; y < boardHeight; y++) {
-        for (let x = 0; x < boardWidth; x++) {
-            board[y][x].draftOutgoing.clear();
-            board[y][x].draftIncoming.clear();
-        }
-    }
-
-    // 3. 表示を更新する（仮矢印の影響がなくなり、正しいラテン方格の数字だけが表示される）
-    updateAllCellDisplay();
-
     showClearPopup(true);
     return true;
 }
@@ -769,18 +823,13 @@ function redrawLines() {
     if (defs) svg.appendChild(defs);
     
     arrowMap.clear();
-    draftArrowMap.clear(); // ★ 1. 仮矢印のMapもクリア
 
     for (let y = 0; y < boardHeight; y++) {
         for (let x = 0; x < boardWidth; x++) {
             const cell = board[y][x];
-            // 本番の矢印
+            
             for (const target of cell.outgoing) {
                 drawArrowLine(cell, target, false);
-            }
-            // ★ 2. 仮矢印（メモ）も描き直す
-            for (const target of cell.draftOutgoing) {
-                drawArrowLine(cell, target, true);
             }
         }
     }
@@ -819,6 +868,8 @@ function setupLevelButtons() {
 
             // 新規盤面を作成（既存のセーブデータは上書き保存される）
             createBoard(boardWidth, boardHeight);
+            buildMemoPalette(boardWidth);
+            updateMemoPaletteUI(selectedCell);
         });
     });
 }
@@ -835,22 +886,12 @@ function updateLevelButtonUI(size) {
     });
 }
 
-function setupMemoButton() {
-    const memoBtn = document.querySelector(".memo-button");
-    if (!memoBtn) return;
-
-    memoBtn.addEventListener("click", () => {
-        isMemoMode = !isMemoMode;
-        memoBtn.classList.toggle("active", isMemoMode);
-        memoBtn.setAttribute("aria-pressed", String(isMemoMode));
-    });
-}
-
 // --------------------------------------------------
 // 初期起動処理
 // --------------------------------------------------
 setupLevelButtons();
-setupMemoButton();
+setupMemoModeUI();
+buildMemoPalette(boardWidth);
 
 // 保存されたゲームがあれば復元、なければ新規作成
 if (!loadGameState()) {
