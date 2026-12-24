@@ -122,12 +122,16 @@ html,body {
     cursor: pointer;
 }
 
-.board-button.selected{
-    background-color: #bbdefb;
+.board-button.highlighted{
+    background-color: #c3d7ea;
 }
 
 .board-button.neighbor{
     background-color: #e2ebf3;
+}
+
+.board-button.selected{
+    background-color: #bbdefb;
 }
 
 .board-button.complete{
@@ -244,7 +248,6 @@ html,body {
 }
 
 .memo-palette {
-    flex: 1 0 0;
     display: flex;
     align-items: center;
     gap: .5rem;
@@ -286,12 +289,13 @@ html,body {
 }
 
 .memo-mode-button{
-    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 3.2rem;
+    min-width: 3.2rem;
     height: 3.2rem;
+    min-height: 3.2rem;
     background-color: #eaeef4;
     outline: none;
     border: none;
