@@ -431,32 +431,25 @@ function onCellClicked(cell) {
         return;
     }
 
-    // メモモードONのとき：固定マスなら無視、それ以外なら選択を切り替え
+    // メモモードONのとき：固定マスも含めて選択を切り替える
     if (isMemoMode) {
-        if (cell.isFixed) return;
         selectCell(cell);
         return;
     }
 
     // --- ここから通常モード（メモOFF） ---
     if (selectedCell === null) {
-        if (cell.isFixed) return;
         selectCell(cell);
         return;
     }
 
-    // ★ 隣接マスかどうかを判定
-    if (selectedCell.neighbors.includes(cell)) {
-        // 隣接マスなら矢印を引いて解除
+    // ★ 隣接マス かつ 両方とも固定マスでないときだけ矢印を引いて解除
+    if (selectedCell.neighbors.includes(cell) && !selectedCell.isFixed && !cell.isFixed) {
         tryToggleArrow(selectedCell, cell);
         deselectCell();
     } else {
-        // 隣接マス以外なら、固定マスであれば解除、可変マスならそのマスに選択を切り替え
-        if (cell.isFixed) {
-            deselectCell();
-        } else {
-            selectCell(cell);
-        }
+        // それ以外（非隣接マス、または固定マス同士・固定マスを含む隣接）はそのマスを新たに選択
+        selectCell(cell);
     }
 }
 
@@ -465,12 +458,17 @@ function selectCell(cell) {
     selectedCell = cell;
     getButton(cell).classList.add("selected");
 
-    if(!isMemoMode){
-        for (const neighbor of cell.neighbors) {
-            if (!neighbor.isFixed) {
-                getButton(neighbor).classList.add("neighbor");
+    // ★ 同じ数字のマスをハイライト
+    updateSameValueHighlight(cell);
+
+    // メモモードがオフ かつ 選択マスが固定マスでないときだけ隣接マスをハイライト
+    if (!isMemoMode && !cell.isFixed) {
+        cell.neighbors.forEach(neighbor => {
+            const btn = getButton(neighbor);
+            if (btn && !neighbor.isFixed) {
+                btn.classList.add("neighbor");
             }
-        }
+        });
     }
     
     updateMemoPaletteUI(cell);
@@ -484,6 +482,7 @@ function deselectCell() {
         }
     }
     selectedCell = null;
+    updateSameValueHighlight(null);
     updateMemoPaletteUI(null);
 }
 
@@ -609,6 +608,26 @@ function updateAllCellDisplay() {
     }
 }
 
+function updateSameValueHighlight(targetCell) {
+    // まず既存の highlighted をすべて解除
+    document.querySelectorAll(".board-button.highlighted").forEach(btn => {
+        btn.classList.remove("highlighted");
+    });
+
+    if (!targetCell) return;
+
+    const targetValue = targetCell.value;
+    for (let y = 0; y < boardHeight; y++) {
+        for (let x = 0; x < boardWidth; x++) {
+            const c = board[y][x];
+            if (c.value === targetValue) {
+                const btn = getButton(c);
+                if (btn) btn.classList.add("highlighted");
+            }
+        }
+    }
+}
+
 // 指定したセルの四隅メモを更新する
 function updateCellMemoDisplay(cell) {
     const button = getButton(cell);
@@ -688,10 +707,10 @@ function updateMemoPaletteUI(cell) {
     const palette = document.querySelector(".memo-palette");
     if (!palette) return;
 
-    const shouldShow = isMemoMode && Boolean(cell);
+    // ★ メモモードON かつ 選択中 かつ 固定マスでないときだけパレットを表示
+    const shouldShow = isMemoMode && Boolean(cell) && !cell.isFixed;
     palette.classList.toggle("hidden", !shouldShow);
 
-    // 非表示のときはボタンの強調更新をスキップしてもOK（表示時は同期する）
     const buttons = palette.querySelectorAll(".memo-num-btn");
     buttons.forEach(btn => {
         const num = Number(btn.dataset.num);
