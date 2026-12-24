@@ -197,6 +197,12 @@ function buildBoardDOM(width, height) {
     }
 
     setupNeighbors(width, height);
+
+    const memoToolbar = document.querySelector(".memo-toolbar");
+    if (memoToolbar) {
+        memoToolbar.classList.remove("hidden");
+    }
+
     buildMemoPalette(width);
     updateMemoPaletteUI(null);
 }
@@ -770,6 +776,20 @@ function checkClear() {
     }
 
     clearGameState();
+
+    isMemoMode = false;
+    const memoToolbar = document.querySelector(".memo-toolbar");
+    if (memoToolbar) {
+        memoToolbar.classList.add("hidden");
+    }
+    const memoBtn = document.querySelector(".memo-mode-button");
+    if (memoBtn) {
+        memoBtn.classList.remove("active");
+        memoBtn.setAttribute("aria-pressed", "false");
+    }
+
+    updateMemoPaletteUI(null);
+
     showClearPopup(true);
     return true;
 }
