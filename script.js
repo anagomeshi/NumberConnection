@@ -431,25 +431,32 @@ function onCellClicked(cell) {
         return;
     }
 
-    // メモモードONのとき：固定マスも含めて選択を切り替える
+    // メモモードONのとき：固定マスなら無視、それ以外なら選択を切り替え
     if (isMemoMode) {
+        if (cell.isFixed) return;
         selectCell(cell);
         return;
     }
 
     // --- ここから通常モード（メモOFF） ---
     if (selectedCell === null) {
+        if (cell.isFixed) return;
         selectCell(cell);
         return;
     }
 
-    // ★ 隣接マス かつ 両方とも固定マスでないときだけ矢印を引いて解除
-    if (selectedCell.neighbors.includes(cell) && !selectedCell.isFixed && !cell.isFixed) {
+    // ★ 隣接マスかどうかを判定
+    if (selectedCell.neighbors.includes(cell)) {
+        // 隣接マスなら矢印を引いて解除
         tryToggleArrow(selectedCell, cell);
         deselectCell();
     } else {
-        // それ以外（非隣接マス、または固定マス同士・固定マスを含む隣接）はそのマスを新たに選択
-        selectCell(cell);
+        // 隣接マス以外なら、固定マスであれば解除、可変マスならそのマスに選択を切り替え
+        if (cell.isFixed) {
+            deselectCell();
+        } else {
+            selectCell(cell);
+        }
     }
 }
 
@@ -457,9 +464,6 @@ function selectCell(cell) {
     if (selectedCell !== null) deselectCell();
     selectedCell = cell;
     getButton(cell).classList.add("selected");
-
-    // ★ 同じ数字のマスをハイライト
-    updateSameValueHighlight(cell);
 
     // メモモードがオフ かつ 選択マスが固定マスでないときだけ隣接マスをハイライト
     if (!isMemoMode && !cell.isFixed) {
@@ -482,7 +486,6 @@ function deselectCell() {
         }
     }
     selectedCell = null;
-    updateSameValueHighlight(null);
     updateMemoPaletteUI(null);
 }
 
@@ -603,26 +606,6 @@ function updateAllCellDisplay() {
                 button.classList.add("fixed");
             } else {
                 button.classList.remove("fixed");
-            }
-        }
-    }
-}
-
-function updateSameValueHighlight(targetCell) {
-    // まず既存の highlighted をすべて解除
-    document.querySelectorAll(".board-button.highlighted").forEach(btn => {
-        btn.classList.remove("highlighted");
-    });
-
-    if (!targetCell) return;
-
-    const targetValue = targetCell.value;
-    for (let y = 0; y < boardHeight; y++) {
-        for (let x = 0; x < boardWidth; x++) {
-            const c = board[y][x];
-            if (c.value === targetValue) {
-                const btn = getButton(c);
-                if (btn) btn.classList.add("highlighted");
             }
         }
     }
