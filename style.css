@@ -122,20 +122,12 @@ html,body {
     cursor: pointer;
 }
 
-.board-button.highlighted{
-    background-color: #c3d7ea;
-}
-
 .board-button.neighbor{
     background-color: #e2ebf3;
 }
 
 .board-button.selected{
     background-color: #bbdefb;
-}
-
-.board-button.complete{
-    color: #94a3b7;
 }
 
 .board-button.fixed{
