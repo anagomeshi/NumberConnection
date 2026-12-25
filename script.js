@@ -465,14 +465,12 @@ function selectCell(cell) {
     selectedCell = cell;
     getButton(cell).classList.add("selected");
 
-    // メモモードがオフ かつ 選択マスが固定マスでないときだけ隣接マスをハイライト
-    if (!isMemoMode && !cell.isFixed) {
-        cell.neighbors.forEach(neighbor => {
-            const btn = getButton(neighbor);
-            if (btn && !neighbor.isFixed) {
-                btn.classList.add("neighbor");
+    if(!isMemoMode){
+        for (const neighbor of cell.neighbors) {
+            if (!neighbor.isFixed) {
+                getButton(neighbor).classList.add("neighbor");
             }
-        });
+        }
     }
     
     updateMemoPaletteUI(cell);
@@ -690,8 +688,8 @@ function updateMemoPaletteUI(cell) {
     const palette = document.querySelector(".memo-palette");
     if (!palette) return;
 
-    // ★ メモモードON かつ 選択中 かつ 固定マスでないときだけパレットを表示
-    const shouldShow = isMemoMode && Boolean(cell) && !cell.isFixed;
+    // メモモードON かつ 選択中のときだけパレットを表示
+    const shouldShow = isMemoMode && Boolean(cell);
     palette.classList.toggle("hidden", !shouldShow);
 
     const buttons = palette.querySelectorAll(".memo-num-btn");
