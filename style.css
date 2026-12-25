@@ -228,7 +228,7 @@ html,body {
     bottom: calc(1rem + env(safe-area-inset-bottom));
     right: calc(1rem + env(safe-area-inset-right));
     display: flex;
-    max-width: calc(100% - 2rem);
+    max-width: calc(100% - 2rem - env(safe-area-inset-right) - env(safe-area-inset-left));
     background-color: #f4f6f9;
     border-radius: 1.6rem;
     box-sizing: border-box;
