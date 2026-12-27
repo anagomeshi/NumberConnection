@@ -21,6 +21,11 @@ html,body {
     }
 }
 
+*, *::before, *::after {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
 .app-content{
     position: relative;
     display: grid;
