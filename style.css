@@ -80,6 +80,10 @@ html,body {
     font-weight: bold;
 }
 
+.header button.challenge.selected{
+    color: #e55c6c;
+}
+
 .board{
     display: flex;
     width: 100%;
