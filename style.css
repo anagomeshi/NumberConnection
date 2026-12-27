@@ -130,8 +130,12 @@ html,body {
     cursor: pointer;
 }
 
-.board-button.neighbor{
+.board-button.highlighted{
     background-color: #e2ebf3;
+}
+
+.board-button.neighbor{
+    background-color: #c3d7ea;
 }
 
 .board-button.selected{
