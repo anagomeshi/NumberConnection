@@ -661,14 +661,13 @@ function updateCellMemoDisplay(cell) {
     }
 }
 
-// パレットのボタンを生成（1〜盤面サイズ、最大20）
-function buildMemoPalette(maxNum = 20) {
+// パレットのボタンを生成
+function buildMemoPalette(maxNum) {
     const palette = document.querySelector(".memo-palette");
     if (!palette) return;
     palette.innerHTML = "";
 
-    const count = Math.min(maxNum, 20);
-    for (let n = 1; n <= count; n++) {
+    for (let n = 1; n <= maxNum; n++) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.classList.add("memo-num-btn");
@@ -876,7 +875,9 @@ const LEVEL_SIZES = {
     normal: 7, // ふつう 7x7
     hard: 10, // むずかしい 10x10
     expert: 15, // エキスパート 15x15
-    master: 20 // マスター 20x20
+    master: 20, // マスター 20x20
+    extreme: 25, // エクストリーム 25x25
+    hell: 30 // ヘル 30x30
 };
 
 // 難易度ボタンの設定（確認ポップアップ付き）
