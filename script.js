@@ -425,38 +425,26 @@ function generateLatinSquare(n) {
 
 // プレイヤー操作・表示更新
 function onCellClicked(cell) {
-    // すでに選択中のマスを再クリック → 選択解除
     if (selectedCell === cell) {
         deselectCell();
         return;
     }
 
-    // メモモードONのとき：固定マスなら無視、それ以外なら選択を切り替え
     if (isMemoMode) {
-        if (cell.isFixed) return;
         selectCell(cell);
         return;
     }
 
-    // --- ここから通常モード（メモOFF） ---
     if (selectedCell === null) {
-        if (cell.isFixed) return;
         selectCell(cell);
         return;
     }
 
-    // ★ 隣接マスかどうかを判定
-    if (selectedCell.neighbors.includes(cell)) {
-        // 隣接マスなら矢印を引いて解除
+    if (selectedCell.neighbors.includes(cell) && !selectedCell.isFixed && !cell.isFixed) {
         tryToggleArrow(selectedCell, cell);
         deselectCell();
     } else {
-        // 隣接マス以外なら、固定マスであれば解除、可変マスならそのマスに選択を切り替え
-        if (cell.isFixed) {
-            deselectCell();
-        } else {
-            selectCell(cell);
-        }
+        selectCell(cell);
     }
 }
 
@@ -465,12 +453,16 @@ function selectCell(cell) {
     selectedCell = cell;
     getButton(cell).classList.add("selected");
 
-    if(!isMemoMode){
-        for (const neighbor of cell.neighbors) {
-            if (!neighbor.isFixed) {
-                getButton(neighbor).classList.add("neighbor");
+    updateRowColHighlight(cell);
+
+    // メモモードがオフ かつ 選択マスが固定マスでないときだけ隣接マスをハイライト
+    if (!isMemoMode && !cell.isFixed) {
+        cell.neighbors.forEach(neighbor => {
+            const btn = getButton(neighbor);
+            if (btn && !neighbor.isFixed) {
+                btn.classList.add("neighbor");
             }
-        }
+        });
     }
     
     updateMemoPaletteUI(cell);
@@ -484,6 +476,8 @@ function deselectCell() {
         }
     }
     selectedCell = null;
+    
+    updateRowColHighlight(null);
     updateMemoPaletteUI(null);
 }
 
@@ -604,6 +598,25 @@ function updateAllCellDisplay() {
                 button.classList.add("fixed");
             } else {
                 button.classList.remove("fixed");
+            }
+        }
+    }
+}
+
+function updateRowColHighlight(targetCell) {
+    // まず既存の highlighted をすべて解除
+    document.querySelectorAll(".board-button.highlighted").forEach(btn => {
+        btn.classList.remove("highlighted");
+    });
+
+    if (!targetCell) return;
+
+    // 同じ行（targetCell.y）または同じ列（targetCell.x）に付与
+    for (let y = 0; y < boardHeight; y++) {
+        for (let x = 0; x < boardWidth; x++) {
+            if (x === targetCell.x || y === targetCell.y) {
+                const btn = getButton(board[y][x]);
+                if (btn) btn.classList.add("highlighted");
             }
         }
     }
