@@ -731,8 +731,8 @@ function setupMemoModeUI() {
                 el.classList.remove("neighbor");
             });
 
-            // メモモードがOFFに戻った場合は再付与
-            if (!isMemoMode) {
+            // メモモードがOFFに戻り、かつ選択マスが固定マスでない場合は再付与
+            if (!isMemoMode && !selectedCell.isFixed) {
                 selectedCell.neighbors.forEach(neighbor => {
                     const btn = getButton(neighbor);
                     if (btn && !neighbor.isFixed) {
@@ -880,7 +880,7 @@ const LEVEL_SIZES = {
     hell: 30 // ヘル 30x30
 };
 
-// 難易度ボタンの設定（確認ポップアップ付き）
+// 難易度ボタンの設定
 function setupLevelButtons() {
     const levelButtons = document.querySelectorAll(".level-button");
 
