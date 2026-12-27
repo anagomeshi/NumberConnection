@@ -859,11 +859,11 @@ window.addEventListener("resize", redrawLines);
 
 // 難易度（data-level）ごとの盤面サイズ定義
 const LEVEL_SIZES = {
-    easy: 5, // 簡単 5x5
-    normal: 7, // 普通 7x7
-    hard: 10, // 難 10x10
-    extreme: 15, // 鬼 15x15
-    ultimate: 20 // 極 20x20
+    easy: 5, // やさしい 5x5
+    normal: 7, // ふつう 7x7
+    hard: 10, // むずかしい 10x10
+    expert: 15, // エキスパート 15x15
+    master: 20 // マスター 20x20
 };
 
 // 難易度ボタンの設定（確認ポップアップ付き）
